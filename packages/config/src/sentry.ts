@@ -16,6 +16,15 @@ export interface SentryLikeEvent {
         headers?: Record<string, string> | undefined;
       }
     | undefined;
+  transaction?: string | undefined;
+  breadcrumbs?:
+    | {
+        category?: string | undefined;
+        message?: string | undefined;
+        data?: Record<string, unknown> | undefined;
+      }[]
+    | undefined;
+  spans?: { description?: string | undefined }[] | undefined;
 }
 
 const SENSITIVE_HEADERS = new Set([
@@ -24,10 +33,28 @@ const SENSITIVE_HEADERS = new Set([
   'set-cookie',
   'x-paystack-signature',
   'x-vercel-protection-bypass',
+  // Client IP and location: personal data.
+  'x-forwarded-for',
+  'x-real-ip',
+  'x-vercel-forwarded-for',
+  'x-vercel-proxied-for',
+  'cf-connecting-ip',
+  'true-client-ip',
+  'x-client-ip',
+  'forwarded',
 ]);
+
+const isSensitiveHeader = (name: string): boolean => {
+  const n = name.toLowerCase();
+  return SENSITIVE_HEADERS.has(n) || n.startsWith('x-vercel-ip-');
+};
+
+// Breadcrumb data keys that carry URLs.
+const URL_KEYS = ['url', 'from', 'to'] as const;
 
 const SCRUBBED = '[scrubbed]';
 
+// Also used on free text ("GET /track?phone=�"): everything from '?' to '#' or the end goes.
 function scrubUrl(url: string): string {
   const q = url.indexOf('?');
   if (q === -1) return url;
@@ -50,8 +77,28 @@ export function scrubEvent<E extends SentryLikeEvent>(event: E): E {
     if (req.query_string !== undefined) req.query_string = SCRUBBED;
     if (req.headers !== undefined) {
       req.headers = Object.fromEntries(
-        Object.entries(req.headers).filter(([name]) => !SENSITIVE_HEADERS.has(name.toLowerCase())),
+        Object.entries(req.headers).filter(([name]) => !isSensitiveHeader(name)),
       );
+    }
+  }
+
+  if (typeof event.transaction === 'string') event.transaction = scrubUrl(event.transaction);
+
+  if (event.spans !== undefined) {
+    for (const span of event.spans) {
+      if (typeof span.description === 'string') span.description = scrubUrl(span.description);
+    }
+  }
+
+  if (event.breadcrumbs !== undefined) {
+    // Console breadcrumbs echo whatever the code logged; drop them rather than guess.
+    event.breadcrumbs = event.breadcrumbs.filter((b) => b.category !== 'console');
+    for (const b of event.breadcrumbs) {
+      if (b.data === undefined) continue;
+      for (const key of URL_KEYS) {
+        const v = b.data[key];
+        if (typeof v === 'string') b.data[key] = scrubUrl(v);
+      }
     }
   }
   return event;

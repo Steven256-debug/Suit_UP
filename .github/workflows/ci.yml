@@ -34,6 +34,7 @@ jobs:
       CI: 'true'
       # Local-only credentials for the CI service container.
       DATABASE_URL: postgres://suitup:suitup@localhost:5433/suitup_test
+      DATABASE_URL_UNPOOLED: postgres://suitup:suitup@localhost:5433/suitup_test
       TEST_DATABASE_URL: postgres://suitup:suitup@localhost:5433/suitup_test
       TURBO_TELEMETRY_DISABLED: '1'
       NEXT_TELEMETRY_DISABLED: '1'

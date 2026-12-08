@@ -1,8 +1,8 @@
-// `pnpm db:migrate`: migrations use the direct (unpooled) URL when present.
+// `pnpm db:migrate`: migrations run on the direct (unpooled) URL only.
 import './load-env';
 import { serverEnv } from '@suitup/config/env';
+import { migrationUrl } from './client';
 import { runMigrations } from './run-migrations';
 
-const env = serverEnv();
-await runMigrations(env.DATABASE_URL_UNPOOLED ?? env.DATABASE_URL);
+await runMigrations(migrationUrl(serverEnv()));
 console.log('db:migrate: up to date');

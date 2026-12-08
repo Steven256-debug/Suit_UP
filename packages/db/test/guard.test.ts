@@ -43,3 +43,16 @@ describe('assertTestDatabaseUrl', () => {
     expect(msg).not.toContain('Sekr1t');
   });
 });
+
+describe('assertTestDatabaseUrl: connection-string overrides', () => {
+  it.each([
+    'postgres://u:p@localhost:5433/suitup_test?host=ep-prod.eu-central-1.aws.neon.tech',
+    'postgres://u:p@localhost:5433/suitup_test?hostaddr=203.0.113.7',
+    'postgres://u:p@localhost:5433/suitup_test?dbname=suitup',
+    'postgres://u:p@localhost:5433/suitup_test?database=suitup',
+  ])('refuses %s', (url) => {
+    expect(() => {
+      assertTestDatabaseUrl(url, {});
+    }).toThrow();
+  });
+});
