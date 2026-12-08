@@ -14,10 +14,22 @@
       "dependsOn": ["^build"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
-    "dev": { "cache": false, "persistent": true },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
     "lint": {},
     "typecheck": {},
-    "test": { "cache": false },
-    "test:e2e": { "cache": false }
+    "test": {
+      "cache": false
+    },
+    "test:e2e": {
+      "cache": false,
+      "passThroughEnv": [
+        "E2E_BASE_URL",
+        "VERCEL_AUTOMATION_BYPASS_SECRET",
+        "PLAYWRIGHT_BROWSERS_PATH"
+      ]
+    }
   }
 }
