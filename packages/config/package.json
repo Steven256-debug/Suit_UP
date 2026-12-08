@@ -1,0 +1,19 @@
+{
+  "name": "@suitup/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./env": "./src/env.ts",
+    "./security-headers": "./src/security-headers.ts",
+    "./sentry": "./src/sentry.ts",
+    "./testing/msw": "./src/testing/msw.ts",
+    "./tsconfig/*": "./tsconfig/*",
+    "./eslint/*": "./eslint/*",
+    "./tailwind/*": "./tailwind/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

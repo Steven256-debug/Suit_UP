@@ -1,0 +1,13 @@
+node_modules
+.next
+.turbo
+coverage
+playwright-report
+test-results
+.pg-data
+.superpowers
+pnpm-lock.yaml
+packages/db/migrations/meta
+docs
+PROMPT.md
+CLAUDE.md

@@ -1,0 +1,28 @@
+{
+  "name": "suitup",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=24 <27"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:e2e": "turbo run test:e2e",
+    "format": "prettier . --write",
+    "db:generate": "pnpm --filter @suitup/db db:generate",
+    "db:migrate": "pnpm --filter @suitup/db db:migrate",
+    "db:seed": "pnpm --filter @suitup/db db:seed",
+    "db:check": "pnpm --filter @suitup/db db:check"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "prettier": "3.10.2",
+    "turbo": "2.11.14",
+    "typescript": "6.0.3"
+  }
+}
