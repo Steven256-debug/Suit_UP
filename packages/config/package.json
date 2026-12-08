@@ -11,7 +11,8 @@
     "./testing/msw": "./src/testing/msw.ts",
     "./tsconfig/*": "./tsconfig/*",
     "./eslint/*": "./eslint/*",
-    "./tailwind/*": "./tailwind/*"
+    "./tailwind/*": "./tailwind/*",
+    "./testing/msw-setup": "./src/testing/msw-setup.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -26,9 +27,13 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.75.0",
     "vitest": "5.1.2",
-    "@eslint/js": "10.0.1"
+    "@eslint/js": "10.0.1",
+    "msw": "3.0.10"
   },
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "msw": "3.0.10"
   }
 }

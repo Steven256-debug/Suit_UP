@@ -11,7 +11,7 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "vitest run",
     "test:e2e": "turbo run test:e2e",
     "format": "prettier . --write",
     "db:generate": "pnpm --filter @suitup/db db:generate",

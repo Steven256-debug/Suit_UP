@@ -17,7 +17,8 @@ async function ruleIdsFor(config: 'base' | 'core', fixture: string): Promise<str
   return result.messages.map((m) => m.ruleId ?? '');
 }
 
-describe('shared eslint configs', () => {
+// Cold TypeScript project service: slow on a busy Windows disk.
+describe('shared eslint configs', { timeout: 120_000 }, () => {
   it('core config rejects next imports', async () => {
     expect(await ruleIdsFor('core', 'core-imports-next.ts')).toContain('no-restricted-imports');
   });
