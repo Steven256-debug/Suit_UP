@@ -18,7 +18,10 @@
     "db:migrate": "pnpm --filter @suitup/db db:migrate",
     "db:seed": "pnpm --filter @suitup/db db:seed",
     "db:check": "pnpm --filter @suitup/db db:check",
-    "format:check": "prettier . --check"
+    "format:check": "prettier . --check",
+    "db:start": "pnpm --filter @suitup/db local-pg start",
+    "db:stop": "pnpm --filter @suitup/db local-pg stop",
+    "db:status": "pnpm --filter @suitup/db local-pg status"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
