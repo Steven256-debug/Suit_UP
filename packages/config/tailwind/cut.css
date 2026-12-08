@@ -1,0 +1,19 @@
+/* "Cut" design tokens: docs/04-design-brief.md § 4.1 */
+@theme {
+  --color-paper: #f5f1ea;
+  --color-surface: #ffffff;
+  --color-raised: #ece6dc;
+  --color-line: #ddd5c8;
+  --color-line-strong: #b3aa9c;
+  --color-ink: #141414;
+  --color-ink-muted: #5c574f;
+  --color-signal: #6b1e28;
+  --color-signal-ink: #f5f1ea;
+  --color-success: #2f6b3f;
+  --color-danger: #b3261e;
+
+  --radius-store: 2px;
+  --radius-admin: 6px;
+
+  --ease-cut: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
