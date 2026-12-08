@@ -1,0 +1,39 @@
+{
+  "name": "@suitup/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./env": "./src/env.ts",
+    "./security-headers": "./src/security-headers.ts",
+    "./sentry": "./src/sentry.ts",
+    "./testing/msw": "./src/testing/msw.ts",
+    "./tsconfig/*": "./tsconfig/*",
+    "./eslint/*": "./eslint/*",
+    "./tailwind/*": "./tailwind/*",
+    "./testing/msw-setup": "./src/testing/msw-setup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@next/eslint-plugin-next": "16.5.1",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2",
+    "@eslint/js": "10.0.1",
+    "msw": "3.0.10"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "msw": "3.0.10"
+  }
+}

@@ -9,3 +9,11 @@ coverage/
 *.log
 .DS_Store
 .pg-data/
+playwright-report/
+test-results/
+.env.local
+*.tsbuildinfo
+.superpowers/
+next-env.d.ts
+playwright-report
+test-results

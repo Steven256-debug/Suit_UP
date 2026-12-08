@@ -1,0 +1,38 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  '@embedded-postgres/windows-x64': true
+  '@embedded-postgres/linux-x64': true
+  esbuild: true
+minimumReleaseAgeExclude:
+  - '@typescript-eslint/eslint-plugin@8.75.0'
+  - '@typescript-eslint/parser@8.75.0'
+  - '@typescript-eslint/project-service@8.75.0'
+  - '@typescript-eslint/scope-manager@8.75.0'
+  - '@typescript-eslint/tsconfig-utils@8.75.0'
+  - '@typescript-eslint/type-utils@8.75.0'
+  - '@typescript-eslint/types@8.75.0'
+  - '@typescript-eslint/typescript-estree@8.75.0'
+  - '@typescript-eslint/utils@8.75.0'
+  - '@typescript-eslint/visitor-keys@8.75.0'
+  - typescript-eslint@8.75.0
+  - '@vercel/cli-config@0.5.0'
+  - '@vercel/functions@3.12.2'
+  - '@vercel/oidc@5.0.2'
+  - msw@3.0.10
+  - '@sentry/browser-utils@11.24.0'
+  - '@sentry/browser@11.24.0'
+  - '@sentry/bundler-plugins@11.24.0'
+  - '@sentry/cloudflare@11.24.0'
+  - '@sentry/core@11.24.0'
+  - '@sentry/feedback@11.24.0'
+  - '@sentry/nextjs@11.24.0'
+  - '@sentry/node@11.24.0'
+  - '@sentry/opentelemetry@11.24.0'
+  - '@sentry/react@11.24.0'
+  - '@sentry/replay-canvas@11.24.0'
+  - '@sentry/replay@11.24.0'
+  - '@sentry/server-runtime-injection@11.24.0'
+  - '@sentry/server-utils@11.24.0'
+  - '@sentry/vercel-edge@11.24.0'

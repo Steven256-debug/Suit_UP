@@ -28,8 +28,10 @@ Ecommerce and services platform for Suit UP Ghana, a suit shop in Dansoman, Accr
 ## Database
 - Neon Postgres, Frankfurt, created through the Vercel Marketplace by the developer. Apps use the pooled URL; migrations use the direct URL. Use the WebSocket `Pool`/`node-postgres` for transactions. Never ask for or print connection strings; they live in `.env.local` (from `vercel env pull`).
 
-## Commands (finalised in Phase 0)
-- `pnpm dev` · `pnpm test` · `pnpm lint` · `pnpm typecheck` · `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:seed`
+## Commands
+- `pnpm dev` (web :3000, admin :3001) · `pnpm build` · `pnpm lint` · `pnpm typecheck` · `pnpm format:check`
+- `pnpm test` (Vitest, real Postgres) · `pnpm test:e2e` (Playwright, both apps)
+- `pnpm db:start` / `pnpm db:stop` / `pnpm db:status` (local Postgres 18 on 127.0.0.1:5433) · `pnpm db:generate` · `pnpm db:migrate` · `pnpm db:check` · `pnpm db:seed`
 
 ## Design
 - Follow `docs/04-design-brief.md` ("Cut": ivory, ink, one oxblood signal; Bodoni Moda + Hanken Grotesk). Not yet signed off by the owner: confirm before Phase 4. For storefront pages use `/hallmark` as a custom direction; the brief wins on colour/type/voice, Hallmark's Floor wins on accessibility and anti-slop rules.
