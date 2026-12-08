@@ -4,7 +4,7 @@
 
 **Goal:** A pnpm/Turborepo monorepo with two placeholder Next.js apps (web on 3000, admin on 3001) that deploy to Vercel previews in `fra1`, with a real-Postgres test harness, a first migration applied to a Neon preview branch, security headers, Sentry and green CI.
 
-**Architecture:** Two Next.js App Router apps and eight internal TypeScript packages, consumed as source (`transpilePackages`), with no build step for packages. One Postgres driver everywhere (`pg` + `drizzle-orm/node-postgres`) so local Docker, CI and Neon behave the same. Security headers, env validation and Sentry scrubbing are pure functions in `packages/config`, unit-tested, and wired thinly into each app's `proxy.ts` / instrumentation.
+**Architecture:** Two Next.js App Router apps and eight internal TypeScript packages, consumed as source (`transpilePackages`), with no build step for packages. One Postgres driver everywhere (`pg` + `drizzle-orm/node-postgres`) so the local Postgres, CI and Neon behave the same. Security headers, env validation and Sentry scrubbing are pure functions in `packages/config`, unit-tested, and wired thinly into each app's `proxy.ts` / instrumentation.
 
 **Tech Stack:** Node 24 LTS (Vercel + CI), pnpm workspaces, Turborepo, TypeScript strict, Next.js (latest stable, exact pin), React 19, Tailwind v4, Drizzle ORM + drizzle-kit, `pg`, PostgreSQL 18, Vitest, Playwright, MSW, Sentry (`@sentry/nextjs`), GitHub Actions, Vercel + Neon (Marketplace).
 
@@ -16,7 +16,7 @@
 
 - Plan approved by the developer; D1–D9 accepted.
 - Execution: **Native** (Claude implements every task in-session, then one fresh reviewer checks the whole branch).
-- Q1: **Docker Desktop**, installed by Claude via `winget install Docker.DockerDesktop`.
+- Q1: ~~Docker Desktop~~ (the download stalled, and it needs admin + WSL2 + 4–5 GB on a nearly full C:). **Changed to the `embedded-postgres` npm package** (real Postgres 18.7 binaries fetched by pnpm, no admin, no install), see D10. CI keeps the `postgres:18-alpine` service container.
 - Q2: the developer moves the repo out of OneDrive (e.g. `C:\dev\Suit_UP`) before Task 1; execution resumes in a new session from the new path.
 - Q3: open until Phase 4 (nonce CSP on both apps for now).
 - Q4: branch `phase-0/foundation` **from `docs/specs`**; the developer merges `docs/specs` → `main` via a GitHub PR.
@@ -26,18 +26,19 @@
 | # | Decision | Why | Doc basis |
 |---|---|---|---|
 | D1 | **PostgreSQL 18** locally, in CI and on Neon | Native `uuidv7()` as DB default, so no hand-rolled function | Schema § 1 "16+", "default in DB as fallback" |
-| D2 | **`pg` (node-postgres) driver everywhere**, with `attachDatabasePool` from `@vercel/functions` | Neon's WebSocket Pool can't reach local Docker without a proxy. One driver means one set of behaviours. Interactive transactions work | Tech req § 11.1 "WebSocket `Pool` (or `node-postgres`)" |
+| D2 | **`pg` (node-postgres) driver everywhere**, with `attachDatabasePool` from `@vercel/functions` | Neon's WebSocket Pool can't reach a local Postgres without a proxy. One driver means one set of behaviours. Interactive transactions work | Tech req § 11.1 "WebSocket `Pool` (or `node-postgres`)" |
 | D3 | **GitHub Actions** for CI, with a `postgres:18` service container | Easiest real-Postgres CI | Tech req § 3 "GitHub Actions (or Vercel CI)" |
 | D4 | Internal packages are **source-only** (`exports` → `src/*.ts`), compiled by each app via `transpilePackages` | No package build step for a solo dev | none (call) |
 | D5 | **Migrations run in the admin project's Vercel build only** (direct URL), never in web's build | Stops two builds migrating the same Neon branch at once. Revisit when the `migrator` role lands in Phase 1 (schema § 7 "CI only") | Tech req § 11.2 |
 | D6 | Test isolation: **per-test transaction rollback** by default (`withTestTx`); concurrency tests (Phase 1) use real committed transactions on a truncated test DB | Rollback can't test races: they need several connections committing | Impl plan Phase 0 vs Tech req § 13 |
 | D7 | Every deployment is **`noindex` unless `ALLOW_INDEXING=true`**, production included | The placeholder must not be indexed, and nothing goes live by accident | CLAUDE.md "placeholder… never go live" |
 | D8 | Fonts (Bodoni Moda, Hanken Grotesk) are **not** loaded in Phase 0. Only the colour/radius/spacing tokens go in. Placeholder pages use the system stack | Design not signed off. Tokens are explicitly in Phase 0 scope | Impl plan Phase 0; design brief note |
+| D10 | **Local Postgres = `embedded-postgres` npm package** (Postgres 18.7 binaries, `pnpm db:start`/`db:stop`, data in `.pg-data/`, port 5433). CI uses a `postgres:18-alpine` service container | No admin, WSL, reboot or 4–5 GB Docker install. Real Postgres with real concurrency, unlike PGlite (single connection, can't run race tests) | Tech req § 11.1 "Phase 0 can run on local Docker Postgres" (Docker was a means, not a requirement; developer approved the swap 2026-12-08) |
 | D9 | Sentry uses a **tunnel route** (`/monitoring`) | Admin CSP stays `connect-src 'self'` with no third-party hosts | Tech req § 7.1 "admin… no third-party scripts" |
 
 ## Open questions (blocking where marked)
 
-1. **(blocking, Task 5)** Docker isn't installed. Local Postgres options: **Docker Desktop (recommended; same image as CI)**, a native PostgreSQL 18 install for Windows, or a Neon dev branch (slow round-trips from Accra for tests).
+1. ~~(blocking, Task 5) Local Postgres~~ **Resolved:** `embedded-postgres` (D10).
 2. **(blocking, Task 1)** The repo is under **OneDrive**. Syncing `node_modules`, `.next` and `.turbo` causes file locks and slow installs on Windows. Recommend moving it to e.g. `C:\dev\Suit_UP` first.
 3. **(not blocking Phase 0, must be settled before Phase 4)** **Nonce CSP vs static pages.** Tech req § 7.1 requires per-request nonce CSP. § 4.1 requires statically rendered product pages. In Next.js a nonce forces dynamic rendering of every page. Options: (a) nonce CSP + dynamic storefront with CDN caching of data (`use cache`), (b) hash-based CSP via Next's SRI support for static pages, (c) nonce on admin and checkout only. Phase 0 ships nonce CSP on both apps (placeholder pages are tiny), and the decision comes back to you at Phase 4.
 4. **Branching:** the specs live on `docs/specs`. Proposal: merge `docs/specs` → `main` first (PR), then branch `phase-0/foundation` from `main`.
@@ -48,7 +49,7 @@ Needed by the task noted. Commands are run by you.
 
 | When | Action |
 |---|---|
-| Before Task 1 | Move the repo out of OneDrive (Q2). Install Docker Desktop (Q1). `npm i -g vercel` or use `pnpm dlx vercel`. Optional: install GitHub CLI `gh`. |
+| Before Task 1 | Move the repo out of OneDrive (Q2). `npm i -g vercel` or use `pnpm dlx vercel`. Optional: install GitHub CLI `gh`. |
 | Before Task 10 | GitHub repo `Steven256-debug/Suit_UP`: Actions enabled; after first run, add branch protection on `main` requiring the `ci` job. |
 | Task 11 | Vercel: create projects **suitup-web** (root `apps/web`) and **suitup-admin** (root `apps/admin`) from the GitHub repo; Node 24.x; Functions region `fra1`. Storage → Create Database → **Neon**, region **Frankfurt (aws-eu-central-1)**, Postgres 18, connect to **both** projects with **preview branching on**. In the Neon console: production branch **scale-to-zero off**. |
 | Task 11 | Sentry: one org, projects `suitup-web` and `suitup-admin`; add `SENTRY_DSN`, `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` per Vercel project. `vercel link` + `vercel env pull .env.local` in each app dir. |
@@ -62,7 +63,7 @@ Needed by the task noted. Commands are run by you.
 - `packages/core` imports nothing from `next`, `next/*`, `react`, `react-dom`, `@vercel/*`, `apps/*` (lint-enforced).
 - Package scope `@suitup/*`: `core`, `db`, `auth`, `ui`, `notifications`, `payments`, `validation`, `config`.
 - Ports: web **3000**, admin **3001**, local Postgres **5433** (avoids clashing with a native install on 5432).
-- Local DB names: `suitup` (dev), `suitup_test` (tests). Local-only credentials `suitup/suitup` may appear in `docker-compose.yml` and `.env.example`. **No Neon/Vercel/Sentry value is ever committed, logged or printed.**
+- Local DB names: `suitup` (dev), `suitup_test` (tests). Local-only credentials `suitup/suitup` may appear in `packages/db/scripts/local-pg.ts`, `.env.example` and the CI workflow. **No Neon/Vercel/Sentry value is ever committed, logged or printed.**
 - Env var names: `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED` (direct), `TEST_DATABASE_URL`, `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `ALLOW_INDEXING`.
 - Headers (both apps): `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `Permissions-Policy` with `camera=()` except admin paths starting `/pos` → `camera=(self)`. Admin always `X-Robots-Tag: noindex, nofollow`.
 - Line endings LF (`.gitattributes`); this is a Windows checkout.
@@ -82,7 +83,7 @@ Needed by the task noted. Commands are run by you.
 
 ```
 .gitattributes · .editorconfig · .nvmrc · .npmrc · .prettierrc.json · .prettierignore
-package.json · pnpm-workspace.yaml · turbo.json · vitest.config.ts · docker-compose.yml · .env.example
+package.json · pnpm-workspace.yaml · turbo.json · vitest.config.ts · .env.example
 .github/workflows/ci.yml
 apps/web/    package.json · next.config.ts · proxy.ts · instrumentation.ts · instrumentation-client.ts
              app/layout.tsx · app/page.tsx · app/globals.css · app/robots.ts · app/api/health/route.ts
@@ -91,7 +92,7 @@ apps/admin/  (same shape; app/robots.ts disallows all; vercel.json buildCommand 
 packages/config/  package.json · tsconfig/{base,nextjs,library}.json · eslint/{base,next,core}.mjs
                   tailwind/cut.css · src/env.ts · src/security-headers.ts · src/sentry.ts · src/testing/msw.ts
                   test/{env,security-headers,sentry,eslint-boundaries,msw}.test.ts · test/fixtures/
-packages/db/      package.json · drizzle.config.ts · src/{client,id,health,migrate,seed,index}.ts
+packages/db/      package.json · drizzle.config.ts · scripts/local-pg.ts · src/{client,id,health,migrate,seed,index}.ts
                   src/schema/index.ts · migrations/0000_foundation.sql (+ meta/)
                   src/testing/{guard,global-setup,with-test-tx}.ts · test/{foundation,guard,health}.test.ts
 packages/{core,auth,ui,notifications,payments,validation}/  package.json · tsconfig.json · src/index.ts
@@ -204,7 +205,7 @@ it('nonces are unique and 24 base64 chars', ...);
 ### Task 5: Local Postgres, env validation, DB package and the first migration
 
 **Files:**
-- Create: `docker-compose.yml`, `.env.example`, `packages/config/src/env.ts`, `packages/config/test/env.test.ts`, `packages/db/{drizzle.config.ts,src/client.ts,src/id.ts,src/migrate.ts,src/seed.ts,src/schema/index.ts,src/index.ts}`, `packages/db/migrations/0000_foundation.sql` (+ drizzle `meta/`)
+- Create: `packages/db/scripts/local-pg.ts`, `.env.example`, `packages/config/src/env.ts`, `packages/config/test/env.test.ts`, `packages/db/{drizzle.config.ts,src/client.ts,src/id.ts,src/migrate.ts,src/seed.ts,src/schema/index.ts,src/index.ts}`, `packages/db/migrations/0000_foundation.sql` (+ drizzle `meta/`)
 
 **Interfaces:**
 - Produces:
@@ -214,7 +215,13 @@ it('nonces are unique and 24 base64 chars', ...);
   - `getDb(): Db`: lazy singleton from `serverEnv().DATABASE_URL`
   - `newId(): string`: UUIDv7 via the `uuid` package `v7()`
   - `runMigrations(url: string): Promise<void>`: drizzle `migrate()` with `migrationsFolder` = `packages/db/migrations`
-- `docker-compose.yml`: service `postgres`, image `postgres:18-alpine`, port `5433:5432`, user/password/db `suitup`, an init script creating `suitup_test`, healthcheck `pg_isready`, named volume.
+- Local Postgres (D10): `embedded-postgres` pinned **exactly** to `18.7.0-beta.19` (the `beta` is the npm wrapper's numbering; the binaries are Postgres 18.7) as a devDependency of `@suitup/db`. `scripts/local-pg.ts` takes one argument, `start | stop | status`:
+  - `start`: on first run, `initdb` into repo-root `.pg-data/` (git-ignored) with `--encoding=UTF8 --locale=C --auth=scram-sha-256 -U suitup` (password `suitup` via a temp pwfile that is deleted afterwards). Then `pg_ctl start -w -D .pg-data -l .pg-data/server.log -o "-p 5433 -h 127.0.0.1"`, so the server runs detached and survives the terminal. Then create databases `suitup` and `suitup_test` if they're missing. Idempotent: if the server is already running, print `local postgres: running on 5433` and exit 0.
+  - `stop`: `pg_ctl stop -m fast -D .pg-data`; exit 0 if not running.
+  - `status`: prints `running` / `stopped`.
+  - Use the binary paths the installed platform package exports (check `node_modules/@embedded-postgres/<platform>` before coding; don't hard-code `windows-x64`). Listen on `127.0.0.1` only.
+  - Root scripts: `db:start`, `db:stop`, `db:status` → `pnpm --filter @suitup/db local-pg <arg>`.
+  - Known cost: CI and Vercel installs also fetch the Linux binary package (~40 MB, cached in the pnpm store). Accepted. Revisit only if build times suffer.
 - `0000_foundation.sql` (`drizzle-kit generate --custom --name foundation`): `CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm;` and `CREATE OR REPLACE FUNCTION set_updated_at() RETURNS trigger` (sets `NEW.updated_at = now()`), used by Phase 1 tables.
 - Scripts in `@suitup/db`: `db:generate` = `drizzle-kit generate`, `db:migrate` = `tsx src/migrate.ts` (uses `DATABASE_URL_UNPOOLED ?? DATABASE_URL`), `db:seed` = `tsx src/seed.ts` (Phase 0: logs `"seed: nothing to seed in phase 0"` and exits 0; real seed in Phase 1), `db:check` = `drizzle-kit check`.
 
@@ -232,7 +239,7 @@ it('ALLOW_INDEXING is true only for the exact string "true"', ...);
 ```
 
 - [ ] **Step 2:** Run (FAIL), implement `env.ts`, run (PASS).
-- [ ] **Step 3:** `docker compose up -d`, copy `.env.example` → `.env.local`. Implement the db package and the migration. Run `pnpm db:migrate` twice. Expected: both exit 0, the second applies nothing. Run `pnpm db:check`: exit 0.
+- [ ] **Step 3:** Implement `local-pg.ts`. Run `pnpm db:start` twice (the second run reports already running), then `pnpm db:status` → `running`. **Check the extensions now:** `CREATE EXTENSION citext; CREATE EXTENSION pg_trgm;` on `suitup_test`, then drop both. If the bundled binaries lack the contrib extensions, stop and report to the developer (the fallback is EDB's portable PostgreSQL 18 zip, driven by the same script). Copy `.env.example` → `.env.local`. Implement the db package and the migration. Run `pnpm db:migrate` twice. Expected: both exit 0, the second applies nothing. Run `pnpm db:check`: exit 0.
 - [ ] **Step 4:** Commit `feat: db package, env validation, local postgres, first migration`.
 
 ### Task 6: Test harness (Vitest projects, real Postgres, MSW)
@@ -288,7 +295,7 @@ it('fails on an unmocked outbound request', async () => { await expect(fetch('ht
 
 - [ ] **Step 1: Failing tests:** `pingDatabase` returns `ok: true` against the test DB. With a pool on an unreachable port (`localhost:1`) it returns `{ ok: false }` within `timeoutMs + 500` ms and does not throw.
 - [ ] **Step 2:** Run (FAIL), implement, run (PASS).
-- [ ] **Step 3:** `pnpm dev`; `curl localhost:3000/api/health` and `:3001/api/health` → `{"status":"ok","db":"up"}`. `docker compose stop postgres` → 503 with `"db":"down"`. Restart the container.
+- [ ] **Step 3:** `pnpm dev`; `curl localhost:3000/api/health` and `:3001/api/health` → `{"status":"ok","db":"up"}`. `pnpm db:stop` → 503 with `"db":"down"`. Then `pnpm db:start`.
 - [ ] **Step 4:** Commit `feat: health endpoints`.
 
 ### Task 8: Playwright skeleton
@@ -373,9 +380,9 @@ test('robots disallows all', ...);
 ### Task 12: Finalise commands and close the phase
 
 **Files:**
-- Modify: `CLAUDE.md` § Commands (drop "(finalised in Phase 0)", add `pnpm test:e2e`, `pnpm db:check`, `docker compose up -d`), `README.md` (prerequisites + quick start, 15 lines max)
+- Modify: `CLAUDE.md` § Commands (drop "(finalised in Phase 0)", add `pnpm test:e2e`, `pnpm db:check`, `pnpm db:start` / `pnpm db:stop`), `README.md` (prerequisites + quick start, 15 lines max)
 
-- [ ] **Step 1:** Edit both files. From a clean clone, run `pnpm install && docker compose up -d && pnpm db:migrate && pnpm test && pnpm dev`. Expected: every step works as documented.
+- [ ] **Step 1:** Edit both files. From a clean clone, run `pnpm install && pnpm db:start && pnpm db:migrate && pnpm test && pnpm dev`. Expected: every step works as documented.
 - [ ] **Step 2:** Run `/code-review` on the branch and fix confirmed findings.
 - [ ] **Step 3:** Commit `docs: finalise commands`. Mark the PR ready for review. **Stop** and report to the developer: what was built, how it was verified, anything left or risky (including the Q3 CSP decision for Phase 4).
 
@@ -391,7 +398,7 @@ test('robots disallows all', ...);
 | securityheaders.com grade A | Task 11 Step 3 |
 | Monorepo, configs, import boundaries, `no-floating-promises` | Tasks 1–2 |
 | Drizzle, pooled + direct URLs, citext/pg_trgm, uuidv7 | Tasks 5–6 |
-| Docker Postgres, `.env.example`, `pnpm dev` on 3000/3001 | Tasks 3, 5 |
+| Local Postgres (`embedded-postgres`, replaces Docker Compose per D10), `.env.example`, `pnpm dev` on 3000/3001 | Tasks 3, 5 |
 | Vitest real-Postgres + rollback, Playwright, MSW | Tasks 6, 8 |
 | Headers baseline, Sentry | Tasks 4, 9 |
 
