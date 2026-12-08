@@ -17,12 +17,15 @@
     "db:generate": "pnpm --filter @suitup/db db:generate",
     "db:migrate": "pnpm --filter @suitup/db db:migrate",
     "db:seed": "pnpm --filter @suitup/db db:seed",
-    "db:check": "pnpm --filter @suitup/db db:check"
+    "db:check": "pnpm --filter @suitup/db db:check",
+    "format:check": "prettier . --check"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
     "prettier": "3.10.2",
     "turbo": "2.11.14",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "eslint": "10.16.0"
   }
 }
